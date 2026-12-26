@@ -1,0 +1,40 @@
+version: "3"
+
+tasks:
+  generate:
+    desc: Generate Glorious.xcodeproj from project.yml
+    cmds:
+      - xcodegen generate
+
+  build:
+    desc: Build the app (Debug) into build/
+    deps: [generate]
+    cmds:
+      - xcodebuild -project Glorious.xcodeproj -scheme Glorious -configuration Debug -derivedDataPath build build
+
+  run:
+    desc: Build and launch the app
+    deps: [build]
+    cmds:
+      - open build/Build/Products/Debug/Glorious.app
+
+  test:
+    desc: Run the GloriousKit package tests (never touches the keyboard)
+    dir: Packages/GloriousKit
+    cmds:
+      - swift test {{.CLI_ARGS}}
+
+  format:
+    desc: Format all Swift code
+    cmds:
+      - swiftformat --config .swiftformat .
+
+  format-check:
+    desc: Check formatting without modifying files
+    cmds:
+      - swiftformat --config .swiftformat --lint .
+
+  hooks-install:
+    desc: Install the pre-commit formatting hook
+    cmds:
+      - lefthook install

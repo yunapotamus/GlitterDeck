@@ -1,0 +1,20 @@
+# Generated Xcode project (regenerate with `task generate`)
+*.xcodeproj/
+*.xcworkspace/
+
+# Build artifacts
+DerivedData/
+build/
+
+# User-specific Xcode data
+*.xcuserdatad/
+*.xcuserstate
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Machine-specific signing settings
+Config/Local.xcconfig
+
+.DS_Store

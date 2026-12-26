@@ -1,0 +1,36 @@
+name: Glorious
+options:
+  bundleIdPrefix: com.yunapotamus
+  deploymentTarget:
+    macOS: "15.0"
+  defaultConfig: Debug
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+packages:
+  GloriousKit:
+    path: Packages/GloriousKit
+
+targets:
+  Glorious:
+    type: application
+    platform: macOS
+    sources:
+      - GloriousApp
+    dependencies:
+      - package: GloriousKit
+    info:
+      path: GloriousApp/Info.plist
+      properties:
+        CFBundleDisplayName: Glorious
+        LSApplicationCategoryType: public.app-category.utilities
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yunapotamus.Glorious
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO

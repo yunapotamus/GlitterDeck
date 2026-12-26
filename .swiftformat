@@ -1,0 +1,17 @@
+# SwiftFormat configuration (mirrors story-builder's conventions)
+
+--indent 2
+--indentcase false
+--ifdef no-indent
+--trimwhitespace always
+--disable redundantSelf
+--maxwidth 120
+--wrap-arguments before-first
+--wrap-parameters before-first
+--wrap-collections before-first
+--patternlet inline
+--swiftversion 6.0
+
+--exclude Packages/*/.build
+--exclude DerivedData
+--exclude build

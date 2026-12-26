@@ -1,0 +1,12 @@
+// Signing defaults to ad-hoc ("Sign to Run Locally"). An ad-hoc signature
+// changes with every build, and macOS ties the Input Monitoring grant to the
+// signature, so the grant has to be re-approved after each rebuild. To keep
+// it stable, create Config/Local.xcconfig (gitignored) containing:
+//
+//   CODE_SIGN_IDENTITY = Apple Development
+//   DEVELOPMENT_TEAM = <your team ID>
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
