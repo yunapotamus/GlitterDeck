@@ -12,6 +12,7 @@ Tooling: XcodeGen, SwiftFormat, Lefthook, and [Task](https://taskfile.dev) (`tas
 task generate        # Regenerate Glorious.xcodeproj from project.yml (the project is gitignored)
 task build           # Generate + xcodebuild into build/
 task run             # Build, then open build/Build/Products/Debug/Glorious.app
+task release VERSION=1.0.0  # Test and package a local DMG for Apple silicon and Intel
 task test            # GloriousKit package tests (swift test) run without hardware
 task test -- --filter ConfigPacketTests            # One suite
 task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
@@ -22,6 +23,20 @@ task hooks-install   # Install the pre-commit SwiftFormat hook
 
 After adding, renaming, or deleting a file under `GloriousApp/`, run `task generate` — the Xcode project is
 generated, so edit `project.yml`, never the `.xcodeproj`.
+
+## Packaging a release
+
+`task release` defaults to version `1.0.0`. Pass `VERSION=1.2.3` to set the app and disk image
+version. The task runs the tests, builds the Release configuration, and signs the staged app
+ad hoc, even if you use a development certificate for local builds. The DMG includes the app
+with its license and a shortcut to Applications.
+
+The files for a GitHub release are `build/release/Glorious-1.0.0.dmg` and the matching
+`.dmg.sha256` checksum. Packaging stays local. To verify a download, put both files in the
+same directory and run `shasum -a 256 -c Glorious-1.0.0.dmg.sha256` there.
+
+Ad-hoc builds are unnotarized. macOS may block the first launch of a downloaded copy and
+may require a new Input Monitoring grant after an update.
 
 ## Architecture
 
