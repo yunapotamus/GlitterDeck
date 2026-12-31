@@ -1,4 +1,5 @@
-import GlitterDeckKit
+import GlitterCore
+import GloriousKit
 import SwiftUI
 
 struct KeyboardLightingView: View {

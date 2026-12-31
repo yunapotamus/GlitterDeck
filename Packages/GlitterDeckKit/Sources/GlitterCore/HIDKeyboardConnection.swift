@@ -1,17 +1,12 @@
 import Foundation
 import IOKit.hid
 
-/// Talks to the keyboard's vendor-defined HID collection through IOKit.
-///
-/// The manager is scheduled on the main run loop, so every IOKit callback arrives on the main
-/// thread and all state stays on the main actor. Call `invalidate()` before releasing an instance:
-/// the callbacks hold an unretained pointer to it.
+/// A single keyboard configuration collection, scheduled on the main run loop.
+/// Both supported keyboards use 64-byte output reports. Only vendor replies are accepted.
 @MainActor
-public final class HIDKeyboardTransport: KeyboardTransport {
-  private static let vendorID = 0x0C45
-  private static let productID = 0x652F
-  private static let usagePage = 0xFF1C
-  private static let usage = 0x92
+package final class HIDKeyboardConnection {
+  private let reportID: UInt8
+  private let replyCommand: UInt8?
   private static let replyTimeout: Duration = .seconds(1)
 
   // IOKit's `iokit_common_err` codes are macros Swift does not import.
@@ -19,9 +14,9 @@ public final class HIDKeyboardTransport: KeyboardTransport {
   private static let notOpen = IOReturn(bitPattern: 0xE000_02CD)
 
   /// Called on the main actor whenever the keyboard is attached or detached.
-  public var onConnectionChange: ((Bool) -> Void)?
+  package var onConnectionChange: ((Bool) -> Void)?
 
-  public private(set) var isConnected = false
+  package private(set) var isConnected = false
 
   private let manager: IOHIDManager
   private var device: IOHIDDevice?
@@ -29,14 +24,28 @@ public final class HIDKeyboardTransport: KeyboardTransport {
   private var pendingReply: CheckedContinuation<[UInt8], any Error>?
   private var timeoutTask: Task<Void, Never>?
 
-  public init() {
-    manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-    let matching: [String: Any] = [
-      kIOHIDVendorIDKey: Self.vendorID,
-      kIOHIDProductIDKey: Self.productID,
-      kIOHIDDeviceUsagePageKey: Self.usagePage,
-      kIOHIDDeviceUsageKey: Self.usage,
+  package init(
+    vendorID: Int,
+    productID: Int,
+    usagePage: Int,
+    usage: Int,
+    reportID: UInt8,
+    replyCommand: UInt8? = nil
+  ) {
+    precondition(usagePage >= 0xFF00)
+    self.reportID = reportID
+    self.replyCommand = replyCommand
+    manager = IOHIDManagerCreate(kCFAllocatorDefault, 0)
+    var matching: [String: Int] = [
+      kIOHIDVendorIDKey: vendorID,
+      kIOHIDProductIDKey: productID,
+      kIOHIDDeviceUsagePageKey: usagePage,
+      kIOHIDDeviceUsageKey: usage,
     ]
+    if reportID == 0 {
+      matching[kIOHIDMaxOutputReportSizeKey] = 64
+      matching[kIOHIDMaxInputReportSizeKey] = 64
+    }
     IOHIDManagerSetDeviceMatching(manager, matching as CFDictionary)
 
     let context = Unmanaged.passUnretained(self).toOpaque()
@@ -45,7 +54,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
       { context, _, _, device in
         guard let context else { return }
         MainActor.assumeIsolated {
-          Unmanaged<HIDKeyboardTransport>.fromOpaque(context).takeUnretainedValue().deviceAttached(device)
+          Unmanaged<HIDKeyboardConnection>.fromOpaque(context).takeUnretainedValue().deviceAttached(device)
         }
       },
       context
@@ -55,7 +64,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
       { context, _, _, device in
         guard let context else { return }
         MainActor.assumeIsolated {
-          Unmanaged<HIDKeyboardTransport>.fromOpaque(context).takeUnretainedValue().deviceDetached(device)
+          Unmanaged<HIDKeyboardConnection>.fromOpaque(context).takeUnretainedValue().deviceDetached(device)
         }
       },
       context
@@ -63,26 +72,36 @@ public final class HIDKeyboardTransport: KeyboardTransport {
     IOHIDManagerRegisterInputReportCallback(
       manager,
       { context, _, _, _, reportID, report, length in
-        guard let context, reportID == UInt32(KeyboardConfigPacket.reportID) else { return }
-        let bytes = Array(UnsafeBufferPointer(start: report, count: length))
+        guard let context, length > 0 else { return }
         MainActor.assumeIsolated {
-          Unmanaged<HIDKeyboardTransport>.fromOpaque(context).takeUnretainedValue().replyReceived(bytes)
+          let connection = Unmanaged<HIDKeyboardConnection>.fromOpaque(context).takeUnretainedValue()
+          guard reportID == UInt32(connection.reportID), connection.pendingReply != nil else { return }
+          if let command = connection.replyCommand, report[0] != command { return }
+          connection.finishPending(with: .success(Array(UnsafeBufferPointer(start: report, count: length))))
         }
       },
       context
     )
     IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
-    openResult = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+    openResult = IOHIDManagerOpen(manager, 0)
+    if let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice>, let device = devices.first {
+      deviceAttached(device)
+    }
+  }
+
+  isolated deinit {
+    invalidate()
   }
 
   /// Closes and reopens the manager, picking up an Input Monitoring grant made since `init`.
-  public func reopen() {
+  package func reopen() {
+    finishPending(with: .failure(KeyboardError.notConnected))
     IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
     openResult = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
   }
 
   /// Stops all callbacks and fails any exchange still waiting for a reply.
-  public func invalidate() {
+  package func invalidate() {
     finishPending(with: .failure(KeyboardError.notConnected))
     IOHIDManagerUnscheduleFromRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
     IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -90,16 +109,17 @@ public final class HIDKeyboardTransport: KeyboardTransport {
     isConnected = false
   }
 
-  public func exchange(_ packet: KeyboardConfigPacket) async throws -> [UInt8] {
+  package func send(_ bytes: [UInt8]) throws {
+    guard bytes.count == 64 else { throw KeyboardError.unexpectedReply }
     guard let device else { throw KeyboardError.notConnected }
     guard openResult != Self.notPermitted else { throw KeyboardError.notPermitted }
     guard pendingReply == nil else { throw KeyboardError.busy }
 
-    let result = packet.bytes.withUnsafeBufferPointer { buffer in
+    let result = bytes.withUnsafeBufferPointer { buffer in
       IOHIDDeviceSetReport(
         device,
         kIOHIDReportTypeOutput,
-        CFIndex(KeyboardConfigPacket.reportID),
+        CFIndex(reportID),
         buffer.baseAddress!,
         buffer.count
       )
@@ -109,7 +129,10 @@ public final class HIDKeyboardTransport: KeyboardTransport {
       let refused = result == Self.notPermitted || (result == Self.notOpen && openResult != kIOReturnSuccess)
       throw refused ? KeyboardError.notPermitted : KeyboardError.io(result)
     }
+  }
 
+  package func exchange(_ bytes: [UInt8]) async throws -> [UInt8] {
+    try send(bytes)
     // The reply is delivered through the main run loop, which cannot run before this method
     // suspends, so installing the continuation after sending does not race with it.
     return try await withCheckedThrowingContinuation { continuation in
@@ -123,6 +146,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
   }
 
   private func deviceAttached(_ device: IOHIDDevice) {
+    guard self.device == nil else { return }
     self.device = device
     isConnected = true
     onConnectionChange?(true)
@@ -134,10 +158,6 @@ public final class HIDKeyboardTransport: KeyboardTransport {
     isConnected = false
     finishPending(with: .failure(KeyboardError.notConnected))
     onConnectionChange?(false)
-  }
-
-  private func replyReceived(_ bytes: [UInt8]) {
-    finishPending(with: .success(bytes))
   }
 
   private func finishPending(with result: Result<[UInt8], any Error>) {

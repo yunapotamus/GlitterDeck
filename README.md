@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>GlitterDeck</strong> controls RGB lighting on the GMMK keyboard and wired Model D mouse from your Mac.
+  <strong>GlitterDeck</strong> controls RGB lighting on Glorious and SteelSeries USB devices from your Mac.
 </p>
 <p align="center">
   <a href="https://github.com/yunapotamus/GlitterDeck/releases/latest"><strong>Download for macOS</strong></a>
@@ -13,14 +13,15 @@
 
 ## Supported devices
 
-GlitterDeck runs on **macOS 15 or later** on Apple silicon and Intel Macs. You can use either device on its own.
+GlitterDeck runs on **macOS 15 or later** on Apple silicon and Intel Macs. You can use any supported device on its own or connect all three.
 
 | Device | USB vendor and product IDs | Name you may see in System Information |
 | --- | --- | --- |
 | Glorious GMMK keyboard (SONiX) | `0c45:652f` | USB DEVICE |
 | Glorious Model D mouse (wired) | `258a:0033` | Wired Gaming Mouse |
+| SteelSeries Apex 3 TKL (1.2.0 or later) | `1038:1622` | SteelSeries Apex 3 TKL |
 
-Models with similar names can have different hardware. To check yours, open **System Information → USB**
+The full-size Apex 3 uses a different lighting protocol. To check yours, open **System Information → USB**
 and compare the **Vendor ID** and **Product ID** with the table.
 
 ## Install
@@ -39,10 +40,10 @@ again. Once GlitterDeck works, you can remove the old Glorious app and its permi
 macOS may warn that **Apple could not verify GlitterDeck is free of malware**. The download is signed
 ad hoc and hasn't been notarized by Apple. Only proceed if you trust the download.
 
-You can [inspect the source for v1.1.0](https://github.com/yunapotamus/GlitterDeck/tree/v1.1.0) or
+You can inspect the source at the tag listed on the release page or
 [build your own copy](#build-from-source). To check that your download matches the published file,
 download the matching `.dmg.sha256` asset into the same folder and run
-`shasum -a 256 -c GlitterDeck-1.1.0.dmg.sha256` there, substituting your version. Expect `OK`.
+`shasum -a 256 -c GlitterDeck-1.2.0.dmg.sha256` there, substituting your version. Expect `OK`.
 
 If you decide to open the downloaded app, dismiss the verification warning and go to
 **System Settings → Privacy & Security**. Scroll to **Security**, find GlitterDeck, click **Open Anyway**,
@@ -51,9 +52,10 @@ will damage your Mac, stop and delete the download. See [Apple’s guide to open
 
 ### Allow Input Monitoring
 
-Both devices expose their lighting controls through a USB interface that also handles keyboard input.
+The GMMK and Model D expose their lighting controls through a USB interface that also handles keyboard input.
 That's why macOS requires [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac)
-even if you're only using the mouse. GlitterDeck uses this access to read and write device settings.
+even if you're only using the mouse. The Apex 3 TKL uses a separate lighting interface.
+Only grant access if prompted. GlitterDeck uses this access to read and write device settings.
 It doesn't record what you type or track pointer movements.
 
 1. Click **Grant Access…** in GlitterDeck.
@@ -76,30 +78,38 @@ and mouse**. To change the lighting, use the GlitterDeck window.
 
 ## Change your lighting
 
-Connect your device, select **Keyboard** or **Mouse**, and choose a mode. Changes save automatically
-to the active profile. Try **Fixed** for a steady color or **Off** to turn the lights off.
+Select **GMMK**, **Apex 3 TKL**, or **Model D** at the top of the window. Changes apply automatically
+to the selected device. Try **Fixed** for a steady color or **Off** to turn the lights off.
+
+The GMMK and Model D save changes to the active hardware profile. On the Apex 3 TKL, you can adjust
+brightness without changing the current effect, choose **Rainbow Wave**, or choose **Eight Zones**
+and click a color well for each zone, numbered from left to right.
+
+The Apex reports brightness but doesn't tell GlitterDeck its current colors. On first use, **Current
+lighting** leaves the existing effect alone. GlitterDeck saves your changes on this Mac and restores
+them when you open the app or reconnect the keyboard while the app is running.
 
 ## Build from source
 
 Install Xcode with Swift 6 support and open it once to finish setup. With [Homebrew](https://brew.sh/)
-installed, run these commands in Terminal to build the published v1.1.0 source.
+installed, run these commands in Terminal to build the current source.
 
 ```sh
 brew install xcodegen go-task
-git clone --branch v1.1.0 https://github.com/yunapotamus/GlitterDeck.git
+git clone https://github.com/yunapotamus/GlitterDeck.git
 cd GlitterDeck
 task test
 task run
 ```
 
-For another release, substitute its tag for `v1.1.0`. Your build still needs [Input Monitoring](#allow-input-monitoring).
+To build a specific release, add `--branch <tag>` after `git clone`. Your build still needs [Input Monitoring](#allow-input-monitoring).
 See the [development guide](docs/DEVELOPMENT.md) for build commands, packaging, and device protocols.
 
 ## FAQ
 
-### Is this an official Glorious app?
+### Is this an official Glorious or SteelSeries app?
 
-No. I built this independently and have no affiliation with Glorious Gaming.
+No. I built this independently and have no affiliation with Glorious Gaming or SteelSeries.
 
 ### Is GlitterDeck free to use and distribute?
 

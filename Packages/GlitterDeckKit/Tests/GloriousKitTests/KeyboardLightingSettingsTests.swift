@@ -1,4 +1,5 @@
-@testable import GlitterDeckKit
+import GlitterCore
+@testable import GloriousKit
 import Testing
 
 @Suite("KeyboardLightingSettings")

@@ -2,9 +2,10 @@ import SwiftUI
 
 @main
 struct GlitterDeckApp: App {
-  private enum Device { case keyboard, mouse }
+  private enum Device { case keyboard, apex, mouse }
 
   @State private var keyboard = KeyboardLightingViewModel()
+  @State private var apex = ApexKeyboardLightingViewModel()
   @State private var mouse = MouseLightingViewModel()
   @State private var selection: Device = .keyboard
 
@@ -12,8 +13,9 @@ struct GlitterDeckApp: App {
     Window("GlitterDeck", id: "main") {
       VStack(spacing: 0) {
         Picker("Device", selection: $selection) {
-          Label("Keyboard", systemImage: "keyboard").tag(Device.keyboard)
-          Label("Mouse", systemImage: "computermouse").tag(Device.mouse)
+          Text("GMMK").tag(Device.keyboard)
+          Text("Apex 3 TKL").tag(Device.apex)
+          Text("Model D").tag(Device.mouse)
         }
         .labelsHidden()
         .pickerStyle(.segmented)
@@ -22,6 +24,7 @@ struct GlitterDeckApp: App {
         LightingFormLayout {
           switch selection {
           case .keyboard: KeyboardLightingView(viewModel: keyboard)
+          case .apex: ApexKeyboardLightingView(viewModel: apex)
           case .mouse: MouseLightingView(viewModel: mouse)
           }
         }
@@ -29,8 +32,13 @@ struct GlitterDeckApp: App {
       .frame(width: 420)
       .task {
         keyboard.start()
+        apex.start()
         mouse.start()
-        if mouse.isConnected { selection = .mouse }
+        if apex.isConnected {
+          selection = .apex
+        } else if mouse.isConnected {
+          selection = .mouse
+        }
       }
     }
     .windowResizability(.contentSize)

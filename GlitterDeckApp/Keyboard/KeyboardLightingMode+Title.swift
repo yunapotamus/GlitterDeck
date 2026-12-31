@@ -1,4 +1,4 @@
-import GlitterDeckKit
+import GloriousKit
 import SwiftUI
 
 extension KeyboardLightingMode {

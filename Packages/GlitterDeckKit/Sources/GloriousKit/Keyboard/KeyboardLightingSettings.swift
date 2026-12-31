@@ -1,3 +1,5 @@
+import GlitterCore
+
 /// The lighting state of one profile.
 ///
 /// On the keyboard this is eight consecutive bytes at the start of the profile's lighting block:

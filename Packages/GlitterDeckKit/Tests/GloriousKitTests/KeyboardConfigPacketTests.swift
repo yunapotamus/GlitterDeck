@@ -1,4 +1,4 @@
-@testable import GlitterDeckKit
+@testable import GloriousKit
 import Testing
 
 /// Expected bytes are packets captured from the vendor software, as documented by the

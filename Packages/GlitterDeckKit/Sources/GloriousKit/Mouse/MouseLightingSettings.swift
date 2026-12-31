@@ -1,3 +1,5 @@
+import GlitterCore
+
 /// A draft of the active profile's lighting. Each effect has its own stored parameters.
 public struct MouseLightingSettings: Equatable, Sendable {
   public let profile: UInt8

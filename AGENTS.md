@@ -10,6 +10,8 @@ protocol references, and the procedure for adding a device.
   files under `GlitterDeckApp/`. XcodeGen generates the ignored `.xcodeproj` and the tracked
   `GlitterDeckApp/Info.plist`.
 - Run `task format-check` and `task test` for Swift changes. Run `task build` for app changes.
+- Keep shared HID and color code in `GlitterCore`. Keep device commands and model matching in
+  `GloriousKit` or `SteelSeriesKit`. Both targets depend only on `GlitterCore`.
 - Preserve unrelated device settings. Verify the exact model, report layout, and active profile
   before enabling writes for new hardware.
 - Use protocol references for facts. Write the implementation independently.
@@ -31,8 +33,8 @@ protocol references, and the procedure for adding a device.
   except for small related types.
 - Give each feature its own folder under `GlitterDeckApp/` with its view model at the feature root.
 - Use Swift Testing with `@Suite`, descriptive `@Test` names, `#expect`, `#require`, and `Issue.record`.
-  Use `FakeKeyboardTransport` for keyboards and `FakeMouseTransport` for mice. Keep all tests independent
-  of real hardware.
+  Use `FakeKeyboardTransport` for the GMMK, `FakeMouseTransport` for the Model D, and
+  `FakeApexKeyboardTransport` for the Apex 3 TKL. Keep all tests independent of real hardware.
 - Use American English in identifiers, comments, test names, and commit messages. Preserve
   spelling in quoted API names.
 - Describe the current behavior in comments. Put history in commit messages. Use `TODO:` and

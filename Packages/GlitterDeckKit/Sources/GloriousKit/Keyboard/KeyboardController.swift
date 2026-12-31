@@ -1,3 +1,5 @@
+import GlitterCore
+
 /// Reads and writes lighting settings through a `KeyboardTransport`.
 @MainActor
 public final class KeyboardController {

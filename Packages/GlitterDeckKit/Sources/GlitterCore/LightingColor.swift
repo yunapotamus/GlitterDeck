@@ -1,5 +1,5 @@
-/// An 8-bit-per-channel color used by both lighting controllers.
-public struct LightingColor: Equatable, Sendable {
+/// An 8-bit-per-channel color used by the lighting controllers.
+public struct LightingColor: Codable, Equatable, Sendable {
   public var red: UInt8
   public var green: UInt8
   public var blue: UInt8

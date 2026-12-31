@@ -1,4 +1,5 @@
-@testable import GlitterDeckKit
+import GlitterCore
+@testable import GloriousKit
 
 /// Records every packet sent and answers from a queue of canned replies (zeros when the queue is empty).
 @MainActor

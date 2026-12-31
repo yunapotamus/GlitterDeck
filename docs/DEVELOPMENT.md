@@ -12,7 +12,7 @@ with `brew install swiftformat lefthook` for formatting and Git hooks. Run `task
 task generate        # Regenerate GlitterDeck.xcodeproj from project.yml (the project is gitignored)
 task build           # Generate + xcodebuild into build/
 task run             # Build, then open build/Build/Products/Debug/GlitterDeck.app
-task release VERSION=1.1.0  # Test and package a local DMG for Apple silicon and Intel
+task release VERSION=1.2.0  # Test and package a local DMG for Apple silicon and Intel
 task test            # GlitterDeckKit package tests (swift test) run without hardware
 task test -- --filter KeyboardConfigPacketTests            # One suite
 task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
@@ -26,36 +26,63 @@ a file under `GlitterDeckApp/` to refresh the generated Xcode project.
 
 ## Packaging a release
 
-`task release` defaults to version `1.1.0`. Pass `VERSION=1.2.3` to set the app and disk image
+`task release` defaults to version `1.2.0`. Pass `VERSION=1.2.3` to set the app and disk image
 version. The task runs the tests, builds the Release configuration, and signs the staged app
 ad hoc, even if you use a development certificate for local builds. The DMG includes the app
 with its license and a shortcut to Applications.
 
-The files for a GitHub release are `build/release/GlitterDeck-1.1.0.dmg` and the matching
+The files for a GitHub release are `build/release/GlitterDeck-1.2.0.dmg` and the matching
 `.dmg.sha256` checksum. Packaging stays local. To verify a download, put both files in the
-same directory and run `shasum -a 256 -c GlitterDeck-1.1.0.dmg.sha256` there.
+same directory and run `shasum -a 256 -c GlitterDeck-1.2.0.dmg.sha256` there.
 
 Ad-hoc builds are unnotarized. macOS may block the first launch of a downloaded copy and
 may require a new Input Monitoring grant after an update.
 
 ## Architecture
 
-- `Packages/GlitterDeckKit` — device protocols and transports. No UI.
-  - `Protocol/` contains value types. `KeyboardConfigPacket` builds the 64-byte keyboard reports.
-    `KeyboardLightingSettings` encodes and decodes the eight-byte lighting block.
-  - In `Transport/`, `KeyboardTransport` defines one method, `exchange(packet) -> reply`.
-    `HIDKeyboardTransport` implements it with IOKit. Tests use `FakeKeyboardTransport`.
-  - `KeyboardController` — turns intent (read active profile, read/write lighting) into packet sequences.
-  - `HIDMouseMonitor` watches for the mouse. Each attachment gets a `MouseController` actor that
-    serializes feature transfers through `MouseTransport`. Tests use `FakeMouseTransport`.
-- `GlitterDeckApp` — the SwiftUI app. `KeyboardLightingViewModel` owns the transport and controller, loads the active
-  profile's settings on connect, and writes every edit back, collapsing edits made while a write is in
-  flight into a single follow-up write. The Mouse panel opens automatically when the mouse is present
-  at launch. `MouseLightingViewModel` creates a `MouseLightingEditor` for each connection. The controls
-  bind to that editor's nonoptional settings. Mode, direction and speed changes save immediately.
-  Brightness and color edits wait for a 120 ms pause to limit writes during a drag.
+The [GlitterDeckKit package](../Packages/GlitterDeckKit/Package.swift) contains three library targets.
+Each has a matching test target. Run `task test` to test all three without USB hardware.
 
-### Keyboard protocol
+- [GlitterCore](../Packages/GlitterDeckKit/Sources/GlitterCore) contains the shared RGB color type,
+  Input Monitoring support, keyboard errors and `HIDKeyboardConnection`. The latter matches a single
+  vendor collection, sends 64-byte reports and handles replies, timeouts and disconnection.
+- [GloriousKit](../Packages/GlitterDeckKit/Sources/GloriousKit) contains the GMMK and Model D drivers.
+  `KeyboardController` uses `KeyboardTransport` to exchange configuration packets. `HIDMouseMonitor`
+  creates a `MouseController` actor for each connection to serialize profile transfers.
+- [SteelSeriesKit](../Packages/GlitterDeckKit/Sources/SteelSeriesKit) contains the Apex 3 TKL
+  commands and local settings. Both manufacturer targets depend on `GlitterCore` and can be built
+  independently.
+
+The SwiftUI app monitors each model separately. At launch it selects the Apex if present, then
+the Model D, then the GMMK. Selecting a panel never sends an effect. `KeyboardLightingViewModel`
+combines pending GMMK edits into one follow-up write. `MouseLightingEditor` applies mode, direction
+and speed immediately and waits for a 120 ms pause in brightness or color edits.
+`ApexKeyboardLightingViewModel` sends mode changes immediately and waits 60 ms after slider or color edits.
+
+### SteelSeries Apex 3 TKL protocol
+
+USB `1038:1622` exposes two vendor collections. Use usage page `0xFFC0`, usage 1, with 64-byte input
+and output reports. The reports are unnumbered. Pass report ID zero to IOKit and start the buffer
+with the command. Pad unused bytes with zeros.
+
+| Command | Payload after command |
+| --- | --- |
+| `0xA3` | Query brightness. A 64-byte reply starts with `0xA3` followed by a level from 0 to 16. |
+| `0x21` | Zone mask `0xFF` followed by eight red, green, blue triples, left to right. |
+| `0x22` | `0xFF` selects Rainbow Wave. |
+| `0x23` | Brightness from 0 to 16. |
+
+Fixed repeats one color across the zones. Off sends black to every zone so brightness is preserved.
+Only the brightness query waits for a reply. Without a valid saved setting, the driver reads brightness
+and leaves the effect unchanged. After a successful edit, the app saves settings in UserDefaults
+under `SteelSeries.Apex3TKL.lighting.v1`. A reconnect restores the last saved settings for this model.
+The full-size Apex 3 needs a different driver.
+
+See the [SteelSeries Apex 3 TKL specifications](https://steelseries.com/en-ca/gaming-keyboards/apex-3?keyboardSize=tkl),
+[OpenRGB interface matches](https://github.com/CalcProgrammer1/OpenRGB/blob/master/Controllers/SteelSeriesController/SteelSeriesControllerDetect.cpp)
+and [eight-zone protocol notes](https://github.com/CalcProgrammer1/OpenRGB/blob/master/Controllers/SteelSeriesController/SteelSeriesApex8ZoneController/SteelSeriesApex8ZoneController.h).
+
+### Glorious GMMK protocol
 
 The SONiX GMMK matches USB `0c45:652f` and can appear as "USB DEVICE".
 
@@ -112,7 +139,7 @@ and [gloriousctl](https://github.com/enkore/gloriousctl/blob/latest/gloriousctl.
 
 ### Input Monitoring
 
-Both devices share their configuration interface with a keyboard collection, so macOS refuses to open it
+The GMMK and Model D share their configuration interface with a keyboard collection, so macOS refuses to open it
 (`kIOReturnNotPermitted`, `0xE00002E2`) until the process has the Input Monitoring permission.
 
 - Command-line probes can fail if the terminal lacks Input Monitoring. Launch the app with
@@ -130,8 +157,8 @@ A wired device and its wireless receiver can expose different interfaces.
 
 1. **Identify the configuration interface.** Use `hidutil list` to find the vendor and product IDs.
    Inspect the HID usage pairs, report types, IDs, and sizes. Compare them with
-   [HIDKeyboardTransport](../Packages/GlitterDeckKit/Sources/GlitterDeckKit/Transport/HIDKeyboardTransport.swift)
-   or [HIDMouseMonitor](../Packages/GlitterDeckKit/Sources/GlitterDeckKit/Transport/HIDMouseMonitor.swift).
+   [HIDKeyboardTransport](../Packages/GlitterDeckKit/Sources/GloriousKit/Keyboard/HIDKeyboardTransport.swift)
+   or [HIDMouseMonitor](../Packages/GlitterDeckKit/Sources/GloriousKit/Mouse/HIDMouseMonitor.swift).
 2. **Verify reads first.** Check a documented profile query and compare the results with known
    device settings. Confirm offsets, color order, supported effects, and brightness and speed ranges.
    Matching USB report sizes alone do not establish that writes are compatible.
