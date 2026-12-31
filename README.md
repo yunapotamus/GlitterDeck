@@ -1,145 +1,127 @@
-# Glorious
+<h1 align="center">
+  <a href="GloriousApp/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png"><img src="GloriousApp/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="Glorious"></a>
+</h1>
 
-A personal macOS app (Swift 6 / SwiftUI) that controls RGB lighting on a Glorious GMMK keyboard
-(SONiX, USB `0c45:652f`, "USB DEVICE") and a wired Glorious Model D mouse
-(SinoWealth, USB `258a:0033`, "Wired Gaming Mouse"). The app only edits lighting.
+<p align="center">
+  <strong>Glorious</strong> controls RGB lighting on the GMMK keyboard and wired Model D mouse from your Mac.
+</p>
+<p align="center">
+  <a href="https://github.com/yunapotamus/glorious/releases/latest"><strong>Download for macOS</strong></a>
+  · <a href="#build-from-source">Build from source</a>
+  · <a href="#faq">FAQ</a>
+</p>
 
-## Commands
+## Supported devices
 
-Tooling: XcodeGen, SwiftFormat, Lefthook, and [Task](https://taskfile.dev) (`task --list`).
+Glorious runs on **macOS 15 or later** on Apple silicon and Intel Macs. You can use either device on its own.
 
-```bash
-task generate        # Regenerate Glorious.xcodeproj from project.yml (the project is gitignored)
-task build           # Generate + xcodebuild into build/
-task run             # Build, then open build/Build/Products/Debug/Glorious.app
-task release VERSION=1.0.0  # Test and package a local DMG for Apple silicon and Intel
-task test            # GloriousKit package tests (swift test) run without hardware
-task test -- --filter ConfigPacketTests            # One suite
-task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
-task format          # SwiftFormat everything
-task format-check    # Lint only
-task hooks-install   # Install the pre-commit SwiftFormat hook
+| Device | USB vendor and product IDs | Name you may see in System Information |
+| --- | --- | --- |
+| Glorious GMMK keyboard (SONiX) | `0c45:652f` | USB DEVICE |
+| Glorious Model D mouse (wired) | `258a:0033` | Wired Gaming Mouse |
+
+Models with similar names can have different hardware. To check yours, open **System Information → USB**
+and compare the **Vendor ID** and **Product ID** with the table.
+
+## Install
+
+1. Open the [latest release](https://github.com/yunapotamus/glorious/releases/latest) and download the
+   **.dmg** file under **Assets**.
+2. Open the disk image, drag **Glorious** to **Applications**, then eject the disk image.
+3. Open **Glorious** from **Applications**.
+
+### First launch
+
+macOS may warn that **Apple could not verify Glorious is free of malware**. The download is signed
+ad hoc and hasn't been notarized by Apple. Only proceed if you trust the download.
+
+You can [inspect the source for v1.0.0](https://github.com/yunapotamus/glorious/tree/v1.0.0) or
+[build your own copy](#build-from-source). To check that your download matches the published file,
+download the matching `.dmg.sha256` asset into the same folder and run
+`shasum -a 256 -c Glorious-1.0.0.dmg.sha256` there, substituting your version. Expect `OK`.
+
+If you decide to open the downloaded app, dismiss the verification warning and go to
+**System Settings → Privacy & Security**. Scroll to **Security**, find Glorious, click **Open Anyway**,
+and confirm. This option appears after an attempted launch. If macOS reports malware or says the app
+will damage your Mac, stop and delete the download. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+
+### Allow Input Monitoring
+
+Both devices expose their lighting controls through a USB interface that also handles keyboard input.
+That's why macOS requires [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac)
+even if you're only using the mouse. Glorious uses this access to read and write device settings.
+It doesn't record what you type or track pointer movements.
+
+1. Click **Grant Access…** in Glorious.
+2. In **System Settings → Privacy & Security → Input Monitoring**, turn on **Glorious**.
+   If it isn't listed, click **+** and select the app from **Applications**.
+3. Quit and reopen Glorious if prompted. Otherwise, click **Try Again**.
+
+### What’s that icon in the menu bar?
+
+Starting with **macOS 27.3**, macOS may show a [privacy indicator](https://www.macworld.com/article/3289705/apple-has-a-handy-new-menu-bar-icon-in-macos-27-3-heres-what-it-does.html)
+while Glorious has access to your devices.
+
+| Example | What it means |
+| :---: | --- |
+| <img src="GloriousApp/Assets.xcassets/AppIcon.appiconset/icon_32x32@2x.png" width="26" height="26" alt="Glorious app icon"> | macOS may show the Glorious icon when Glorious is the only app using this access. |
+| <img src="docs/menu-bar-indicator.svg" width="56" height="26" alt="Blue pointer over stacked layers with the number 2"> | When several apps have access, you may see a blue pointer over stacked layers. The number counts apps. |
+
+Click the indicator to see which apps have access. Glorious may be listed as **Accessing keyboard
+and mouse**. To change the lighting, use the Glorious window.
+
+## Change your lighting
+
+Connect your device, select **Keyboard** or **Mouse**, and choose a mode. Changes save automatically
+to the active profile. Try **Fixed** for a steady color or **Off** to turn the lights off.
+
+## Build from source
+
+Install Xcode with Swift 6 support and open it once to finish setup. With [Homebrew](https://brew.sh/)
+installed, run these commands in Terminal to build the published v1.0.0 source.
+
+```sh
+brew install xcodegen go-task
+git clone --branch v1.0.0 https://github.com/yunapotamus/glorious.git
+cd glorious
+task test
+task run
 ```
 
-After adding, renaming, or deleting a file under `GloriousApp/`, run `task generate` — the Xcode project is
-generated, so edit `project.yml`, never the `.xcodeproj`.
+For another release, substitute its tag for `v1.0.0`. Your build still needs [Input Monitoring](#allow-input-monitoring).
+See the [development guide](docs/DEVELOPMENT.md) for build commands, packaging, and device protocols.
 
-## Packaging a release
+## FAQ
 
-`task release` defaults to version `1.0.0`. Pass `VERSION=1.2.3` to set the app and disk image
-version. The task runs the tests, builds the Release configuration, and signs the staged app
-ad hoc, even if you use a development certificate for local builds. The DMG includes the app
-with its license and a shortcut to Applications.
+### Is this an official Glorious app?
 
-The files for a GitHub release are `build/release/Glorious-1.0.0.dmg` and the matching
-`.dmg.sha256` checksum. Packaging stays local. To verify a download, put both files in the
-same directory and run `shasum -a 256 -c Glorious-1.0.0.dmg.sha256` there.
+No. I built this independently and have no affiliation with Glorious Gaming.
 
-Ad-hoc builds are unnotarized. macOS may block the first launch of a downloaded copy and
-may require a new Input Monitoring grant after an update.
+### Is Glorious free to use and distribute?
 
-## Architecture
+Yes, subject to the terms and exclusions of the [MIT + No Capture License (MITNC-1.1)](LICENSE).
+Glorious is source-available. When redistributing it, keep the full license, copyright notice,
+SPDX identifier, and required attributions intact. The software is provided as is, without warranty.
 
-- `Packages/GloriousKit` — device protocols and transports. No UI.
-  - `Protocol/` — pure value types. `ConfigPacket` builds the 64-byte reports; `LightingSettings` encodes
-    and decodes the eight-byte lighting block. This is where the unit tests concentrate.
-  - `Transport/` — `KeyboardTransport` is the seam: one method, `exchange(packet) -> reply`.
-    `HIDKeyboardTransport` implements it with IOKit; tests use `FakeTransport`.
-  - `KeyboardController` — turns intent (read active profile, read/write lighting) into packet sequences.
-  - `HIDMouseMonitor` watches for the mouse. Each attachment gets a `MouseController` actor that
-    serializes feature transfers through `MouseTransport`. Tests use `FakeMouseTransport`.
-- `GloriousApp` — the SwiftUI app. `LightingViewModel` owns the transport and controller, loads the active
-  profile's settings on connect, and writes every edit back, collapsing edits made while a write is in
-  flight into a single follow-up write. The Mouse panel opens automatically when the mouse is present
-  at launch. `MouseLightingViewModel` creates a `MouseLightingEditor` for each connection. The controls
-  bind to that editor's nonoptional settings. Mode, direction and speed changes save immediately.
-  Brightness and color edits wait for a 120 ms pause to limit writes during a drag.
+### Why did the app ask for permission again after an update?
 
-### Keyboard protocol
+An update can change the app's ad-hoc signature. If Glorious loses access, quit it, remove the old
+entry in **Input Monitoring**, add the current copy, and reopen it.
 
-The keyboard exposes two HID interfaces. Configuration uses the second one's vendor collection (usage page
-`0xFF1C`, usage `0x92`, report ID 4, 64-byte reports in both directions). Every packet sent gets a 64-byte
-reply, which the transport waits for before returning.
+### Why is the brightness slider missing on my mouse?
 
-Packet layout (`ConfigPacket`): `[0]` report ID `0x04`, `[1–2]` little-endian sum of bytes 3–63, `[3]`
-command, `[4]` length, `[5–6]` little-endian offset, `[7]` zero, `[8…]` payload.
+The [wired Model D](https://www.gloriousgaming.com/pages/guide-model-d-wired) supports brightness
+adjustments in **Fixed**, **Tail**, **Rave**, and **Wave**. Rainbow and breathing modes have fixed
+brightness. Glorious only changes lighting. DPI, button mappings, macros, and firmware are outside its scope.
 
-Commands in use: `0x01` begin, `0x02` end (commits), `0x03` read profile state (payload byte 10 = active
-profile, 0-based), `0x05` read lighting, `0x06` write lighting. Writes go between begin and end.
+### Can you add my keyboard or mouse?
 
-Each of the three profiles has a lighting block at offset `profile × 0x2A`. Its first eight bytes are mode,
-brightness (0–9), speed (a delay: 1 fastest – 4 slowest), direction (`0x00` right/down, `0xFF` left/up),
-rainbow flag, R, G, B. Per-key colors for `custom` mode are a separate command (`0x11`) that is not
-implemented.
+[Open an issue](https://github.com/yunapotamus/glorious/issues/new) with the exact model, connection type,
+macOS version, and USB vendor and product IDs. Leave out serial numbers. Models that use an existing
+lighting protocol are usually easier to add. A different protocol needs new code and hardware testing.
 
-The protocol facts come from the open-source [rgb_keyboard](https://github.com/dokutan/rgb_keyboard) project
-(GPL-3; consult it for facts, do not copy code from it). It lists the remaining commands and the per-key
-LED addresses.
+### Can I report a bug or send a pull request?
 
-### Wired Model D protocol
-
-The mouse exposes its configuration collection on usage page `0xFF00`, usage 1. Use feature reports
-on this interface. The pointer interface has no configuration reports.
-
-1. Set then get report 5 with command `0x02` to read the active profile (1–3) at byte 2.
-2. Set report 5 with command `0x11`, `0x21` or `0x31` for that profile, then get report 4.
-   The Model D configuration uses 131 bytes including the report ID. The descriptor allows 520 bytes.
-3. `MouseLightingSettings` keeps the lighting bytes at `0x35…0x80`. Each effect has separate
-   parameters, with brightness in the high nibble and speed in the low nibble. Colors use R, B, G order.
-4. Each save reads the profile again, checks for conflicting lighting changes, and merges the draft into
-   the fresh report to preserve DPI and other settings. It sets byte 3 to `0x7B` (131 minus the
-   eight-byte header), sends one 520-byte report 4 and reads back the lighting for verification.
-   If the first read fails or still shows the old settings, only the read is retried.
-
-The [Model D Wired guide](https://www.gloriousgaming.com/pages/guide-model-d-wired) lists four brightness
-levels (1–4) for Fixed, Tail, Rave and Wave. All animated effects have three speeds (1–3). A stored
-speed of zero plays as Fast. Use Fixed for steady light and Off to turn the LEDs off.
-
-Protocol references include the [libratbag Model D entry](https://github.com/libratbag/libratbag/blob/master/data/devices/glorious-model-d.device),
-its [SinoWealth driver](https://github.com/libratbag/libratbag/blob/master/src/driver-sinowealth.c)
-and [gloriousctl](https://github.com/enkore/gloriousctl/blob/latest/gloriousctl.c).
-
-### Input Monitoring
-
-Both devices share their configuration interface with a keyboard collection, so macOS refuses to open it
-(`kIOReturnNotPermitted`, `0xE00002E2`) until the process has the Input Monitoring permission.
-
-- A process started from a terminal inherits the *terminal's* permission, so ad-hoc probes and scripts fail
-  unless the terminal has been granted it. Launch the app with `open` (`task run`) so the grant attaches to
-  the app itself.
-- The grant is tied to the code signature. Builds are ad-hoc signed by default, so each rebuild invalidates
-  the grant. `Config/Base.xcconfig` explains how to set a stable signing identity in the gitignored
-  `Config/Local.xcconfig`.
-- The app is not sandboxed; a sandboxed build would not be able to reach the device without extra
-  entitlements.
-
-## Coding standards
-
-Adopted from the story-builder repo's Swift conventions.
-
-- **Formatting**: 2-space indentation, 120-column limit, SwiftFormat with `.swiftformat`.
-- **Argument wrapping**: when arguments or parameters wrap, each goes on its own line (SwiftFormat's
-  `before-first` does not enforce this). Everything on one line is fine if it fits.
-- **Concurrency**: Swift 6 strict concurrency. `@MainActor` for all UI-related types.
-- **Observation**: `@Observable` view models, not `ObservableObject`/`@Published`. `@ObservationIgnored` for
-  properties that should not trigger view updates. In views, `@Bindable` when `$` bindings are needed, plain
-  `var` otherwise. Note `@Observable` is the macro; conforming to the `Observable` protocol alone does
-  nothing.
-- **Read `@Observable` properties directly in `body`** and pass the values to helpers. A read that happens
-  only inside a `@ViewBuilder` computed property does not establish tracking and the view will not
-  re-render.
-- **UI strings**: `LocalizedStringKey` for user-facing text; `String` only for internal strings.
-- **Naming**: view structs end in `View` (`Panel`/`Screen` allowed for containers and screen-level views);
-  view models end in `ViewModel`; file names match the type. One type per file, except small related types.
-- **Features**: a feature lives in its own folder under `GloriousApp/` (`Lighting/`), view model at the
-  feature root.
-- **Testing**: Swift Testing (`import Testing`, `@Suite`, `@Test("description")`, `#expect`, `#require`,
-  `Issue.record`), not XCTest. Tests run against `FakeTransport`; nothing in the test suite may talk to
-  real hardware.
-- **Spelling**: American English in identifiers, comments, test names, and commit messages (`color`,
-  `behavior`, `initialize`). Quoted API names keep their own spelling.
-- **Comments describe the current state** of the code — what a thing is and does now. No history
-  (*formerly*, *legacy*, *used to*, *replaces X*); that belongs in commit messages. `TODO:`/`FIXME:` are
-  fine.
-- **A comment that names a guarantee is a claim to be tested**: either a test exercises it or the comment
-  is rewritten to describe what the code does today.
+[Bug reports and suggestions](https://github.com/yunapotamus/glorious/issues) are welcome. Please include
+your device, app and macOS versions, what you tried, and what happened. I'm not accepting pull requests
+at the moment.

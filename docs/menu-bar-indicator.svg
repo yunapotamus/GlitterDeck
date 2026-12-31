@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="26" viewBox="0 0 56 26" role="img" aria-labelledby="title">
+  <title id="title">Example macOS privacy indicator with a blue pointer over layers and an app count of two</title>
+  <rect width="56" height="26" rx="13" fill="#292337"/>
+  <g fill="#1295ff">
+    <path d="M9 8L16.5 4.5L24 8V9L16.5 12.5L9 9Z"/>
+    <path d="M9 10.5L16.5 14L24 10.5V13L16.5 16.5L9 13ZM9 14.5L16.5 18L24 14.5V17L16.5 20.5L9 17Z"/>
+    <path d="M15.5 8L27 17.5L22.5 18L24 21L20 23L18 19L15.5 22Z" fill="#292337"/>
+    <path d="M16.7 10.5L24.4 16.7L20.7 17L22.5 20.7L20.6 21.6L18.8 17.4L16.7 19.4Z"/>
+  </g>
+  <path d="M36 10C36 5 45 5 45 10C45 13 42 14.5 39.5 17H45V19H36V17L41 12.5C45 9 39 7 38.3 10Z" fill="#fff"/>
+</svg>
