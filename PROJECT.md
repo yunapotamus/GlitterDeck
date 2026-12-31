@@ -1,8 +1,8 @@
 # Glorious
 
-A personal macOS app (Swift 6 / SwiftUI) that controls the RGB lighting of a Glorious GMMK keyboard — the
-SONiX-based board that enumerates as USB `0c45:652f`, product string "USB DEVICE". Lighting is the entire
-scope: no key remapping, macros, or firmware features.
+A personal macOS app (Swift 6 / SwiftUI) that controls RGB lighting on a Glorious GMMK keyboard
+(SONiX, USB `0c45:652f`, "USB DEVICE") and a wired Glorious Model D mouse
+(SinoWealth, USB `258a:0033`, "Wired Gaming Mouse"). The app only edits lighting.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Tooling: XcodeGen, SwiftFormat, Lefthook, and [Task](https://taskfile.dev) (`tas
 task generate        # Regenerate Glorious.xcodeproj from project.yml (the project is gitignored)
 task build           # Generate + xcodebuild into build/
 task run             # Build, then open build/Build/Products/Debug/Glorious.app
-task test            # GloriousKit package tests (swift test); never touches the keyboard
+task test            # GloriousKit package tests (swift test) run without hardware
 task test -- --filter ConfigPacketTests            # One suite
 task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
 task format          # SwiftFormat everything
@@ -25,15 +25,20 @@ generated, so edit `project.yml`, never the `.xcodeproj`.
 
 ## Architecture
 
-- `Packages/GloriousKit` — everything that knows about the keyboard. No UI.
+- `Packages/GloriousKit` — device protocols and transports. No UI.
   - `Protocol/` — pure value types. `ConfigPacket` builds the 64-byte reports; `LightingSettings` encodes
     and decodes the eight-byte lighting block. This is where the unit tests concentrate.
   - `Transport/` — `KeyboardTransport` is the seam: one method, `exchange(packet) -> reply`.
     `HIDKeyboardTransport` implements it with IOKit; tests use `FakeTransport`.
   - `KeyboardController` — turns intent (read active profile, read/write lighting) into packet sequences.
+  - `HIDMouseMonitor` watches for the mouse. Each attachment gets a `MouseController` actor that
+    serializes feature transfers through `MouseTransport`. Tests use `FakeMouseTransport`.
 - `GloriousApp` — the SwiftUI app. `LightingViewModel` owns the transport and controller, loads the active
   profile's settings on connect, and writes every edit back, collapsing edits made while a write is in
-  flight into a single follow-up write.
+  flight into a single follow-up write. The Mouse panel opens automatically when the mouse is present
+  at launch. `MouseLightingViewModel` creates a `MouseLightingEditor` for each connection. The controls
+  bind to that editor's nonoptional settings. Mode, direction and speed changes save immediately.
+  Brightness and color edits wait for a 120 ms pause to limit writes during a drag.
 
 ### Keyboard protocol
 
@@ -56,9 +61,32 @@ The protocol facts come from the open-source [rgb_keyboard](https://github.com/d
 (GPL-3; consult it for facts, do not copy code from it). It lists the remaining commands and the per-key
 LED addresses.
 
+### Wired Model D protocol
+
+The mouse exposes its configuration collection on usage page `0xFF00`, usage 1. Use feature reports
+on this interface. The pointer interface has no configuration reports.
+
+1. Set then get report 5 with command `0x02` to read the active profile (1–3) at byte 2.
+2. Set report 5 with command `0x11`, `0x21` or `0x31` for that profile, then get report 4.
+   The Model D configuration uses 131 bytes including the report ID. The descriptor allows 520 bytes.
+3. `MouseLightingSettings` keeps the lighting bytes at `0x35…0x80`. Each effect has separate
+   parameters, with brightness in the high nibble and speed in the low nibble. Colors use R, B, G order.
+4. Each save reads the profile again, checks for conflicting lighting changes, and merges the draft into
+   the fresh report to preserve DPI and other settings. It sets byte 3 to `0x7B` (131 minus the
+   eight-byte header), sends one 520-byte report 4 and reads back the lighting for verification.
+   If the first read fails or still shows the old settings, only the read is retried.
+
+The [Model D Wired guide](https://www.gloriousgaming.com/pages/guide-model-d-wired) lists four brightness
+levels (1–4) for Fixed, Tail, Rave and Wave. All animated effects have three speeds (1–3). A stored
+speed of zero plays as Fast. Use Fixed for steady light and Off to turn the LEDs off.
+
+Protocol references include the [libratbag Model D entry](https://github.com/libratbag/libratbag/blob/master/data/devices/glorious-model-d.device),
+its [SinoWealth driver](https://github.com/libratbag/libratbag/blob/master/src/driver-sinowealth.c)
+and [gloriousctl](https://github.com/enkore/gloriousctl/blob/latest/gloriousctl.c).
+
 ### Input Monitoring
 
-The vendor collection shares a HID interface with a keyboard collection, so macOS refuses to open it
+Both devices share their configuration interface with a keyboard collection, so macOS refuses to open it
 (`kIOReturnNotPermitted`, `0xE00002E2`) until the process has the Input Monitoring permission.
 
 - A process started from a terminal inherits the *terminal's* permission, so ad-hoc probes and scripts fail

@@ -1,4 +1,4 @@
-/// An 8-bit-per-channel color as the keyboard stores it.
+/// An 8-bit-per-channel color used by both lighting controllers.
 public struct LightingColor: Equatable, Sendable {
   public var red: UInt8
   public var green: UInt8

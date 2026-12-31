@@ -12,8 +12,7 @@ struct LightingView: View {
       Section {
         StatusView(
           status: status,
-          profile: viewModel.profile,
-          onRequestPermission: viewModel.requestPermission,
+          device: .keyboard(viewModel.profile),
           onRetry: viewModel.retryAfterPermissionChange
         )
       }
@@ -56,8 +55,6 @@ struct LightingView: View {
       .disabled(status != .ready)
     }
     .formStyle(.grouped)
-    .frame(width: 420)
-    .fixedSize(horizontal: false, vertical: true)
   }
 
   private var brightness: Binding<Double> {

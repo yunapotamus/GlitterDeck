@@ -1,19 +1,10 @@
-import AppKit
 import GloriousKit
 import Observation
 
 @MainActor
 @Observable
 final class LightingViewModel {
-  enum Status: Equatable {
-    case needsPermission
-    case disconnected
-    case loading
-    case ready
-    case failed(String)
-  }
-
-  private(set) var status: Status = .disconnected
+  private(set) var status: LightingStatus = .disconnected
   /// The profile being edited: the one active on the keyboard when it was last read.
   private(set) var profile: KeyboardProfile = .first
 
@@ -62,15 +53,6 @@ final class LightingViewModel {
     }
     status = .loading
     Task { await load() }
-  }
-
-  /// Shows the system prompt the first time, and opens the Input Monitoring pane so the grant can be made.
-  func requestPermission() {
-    if InputMonitoringAccess.request() {
-      retryAfterPermissionChange()
-    } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-      NSWorkspace.shared.open(url)
-    }
   }
 
   func retryAfterPermissionChange() {

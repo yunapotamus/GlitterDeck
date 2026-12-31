@@ -1,11 +1,23 @@
+import AppKit
 import GloriousKit
 import SwiftUI
 
-/// Connection state, plus the actions that resolve a missing Input Monitoring permission.
+enum LightingStatus: Equatable {
+  case needsPermission
+  case disconnected
+  case loading
+  case ready
+  case failed(String)
+}
+
 struct StatusView: View {
-  let status: LightingViewModel.Status
-  let profile: KeyboardProfile
-  let onRequestPermission: () -> Void
+  enum Device {
+    case keyboard(KeyboardProfile)
+    case mouse(UInt8?)
+  }
+
+  let status: LightingStatus
+  let device: Device
   let onRetry: () -> Void
 
   var body: some View {
@@ -14,29 +26,52 @@ struct StatusView: View {
       VStack(alignment: .leading, spacing: 8) {
         Label("Input Monitoring access is required", systemImage: "lock")
         Text(
-          "macOS requires this permission to talk to a keyboard. Glorious only sends lighting commands and never reads keystrokes. After granting access, macOS may ask you to quit and reopen the app."
+          "The lighting controls share a USB interface with keyboard input. Glorious never reads keystrokes. After granting access, macOS may ask you to quit and reopen the app."
         )
         .font(.callout)
         .foregroundStyle(.secondary)
         HStack {
-          Button("Grant Access…", action: onRequestPermission)
+          Button("Grant Access…", action: requestPermission)
           Button("Try Again", action: onRetry)
         }
       }
     case .disconnected:
-      Label("Keyboard not connected", systemImage: "keyboard.badge.ellipsis")
-        .foregroundStyle(.secondary)
+      switch device {
+      case .keyboard:
+        Label("Keyboard not connected", systemImage: "keyboard.badge.ellipsis")
+          .foregroundStyle(.secondary)
+      case .mouse:
+        Label("Wired Model D not connected", systemImage: "computermouse")
+          .foregroundStyle(.secondary)
+      }
     case .loading:
-      Label("Reading keyboard…", systemImage: "keyboard")
-        .foregroundStyle(.secondary)
+      switch device {
+      case .keyboard: Label("Reading keyboard…", systemImage: "keyboard")
+      case .mouse: Label("Reading mouse…", systemImage: "computermouse")
+      }
     case .ready:
-      Label("Connected — profile \(profile.rawValue + 1)", systemImage: "keyboard")
+      switch device {
+      case .keyboard(let profile):
+        Label("Connected — profile \(profile.rawValue + 1)", systemImage: "keyboard")
+      case .mouse(let profile):
+        if let profile {
+          Label("Model D — profile \(profile)", systemImage: "computermouse")
+        }
+      }
     case .failed(let message):
       HStack {
         Label(message, systemImage: "exclamationmark.triangle")
         Spacer()
         Button("Try Again", action: onRetry)
       }
+    }
+  }
+
+  private func requestPermission() {
+    if InputMonitoringAccess.request() {
+      onRetry()
+    } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+      NSWorkspace.shared.open(url)
     }
   }
 }
