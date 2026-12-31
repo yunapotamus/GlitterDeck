@@ -14,7 +14,7 @@ task build           # Generate + xcodebuild into build/
 task run             # Build, then open build/Build/Products/Debug/GlitterDeck.app
 task release VERSION=1.1.0  # Test and package a local DMG for Apple silicon and Intel
 task test            # GlitterDeckKit package tests (swift test) run without hardware
-task test -- --filter ConfigPacketTests            # One suite
+task test -- --filter KeyboardConfigPacketTests            # One suite
 task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
 task format          # SwiftFormat everything
 task format-check    # Lint only
@@ -41,14 +41,14 @@ may require a new Input Monitoring grant after an update.
 ## Architecture
 
 - `Packages/GlitterDeckKit` — device protocols and transports. No UI.
-  - `Protocol/` contains value types. `ConfigPacket` builds the 64-byte keyboard reports.
-    `LightingSettings` encodes and decodes the eight-byte lighting block.
+  - `Protocol/` contains value types. `KeyboardConfigPacket` builds the 64-byte keyboard reports.
+    `KeyboardLightingSettings` encodes and decodes the eight-byte lighting block.
   - In `Transport/`, `KeyboardTransport` defines one method, `exchange(packet) -> reply`.
-    `HIDKeyboardTransport` implements it with IOKit. Tests use `FakeTransport`.
+    `HIDKeyboardTransport` implements it with IOKit. Tests use `FakeKeyboardTransport`.
   - `KeyboardController` — turns intent (read active profile, read/write lighting) into packet sequences.
   - `HIDMouseMonitor` watches for the mouse. Each attachment gets a `MouseController` actor that
     serializes feature transfers through `MouseTransport`. Tests use `FakeMouseTransport`.
-- `GlitterDeckApp` — the SwiftUI app. `LightingViewModel` owns the transport and controller, loads the active
+- `GlitterDeckApp` — the SwiftUI app. `KeyboardLightingViewModel` owns the transport and controller, loads the active
   profile's settings on connect, and writes every edit back, collapsing edits made while a write is in
   flight into a single follow-up write. The Mouse panel opens automatically when the mouse is present
   at launch. `MouseLightingViewModel` creates a `MouseLightingEditor` for each connection. The controls
@@ -63,7 +63,7 @@ The keyboard exposes two HID interfaces. Configuration uses the second one's ven
 `0xFF1C`, usage `0x92`, report ID 4, 64-byte reports in both directions). Every packet sent gets a 64-byte
 reply, which the transport waits for before returning.
 
-| Bytes in `ConfigPacket` | Contents |
+| Bytes in `KeyboardConfigPacket` | Contents |
 | --- | --- |
 | 0 | Report ID `0x04` |
 | 1–2 | Little-endian sum of bytes 3–63 |

@@ -1,9 +1,9 @@
 @testable import GlitterDeckKit
 import Testing
 
-@Suite("LightingSettings")
-struct LightingSettingsTests {
-  private let sample = LightingSettings(
+@Suite("KeyboardLightingSettings")
+struct KeyboardLightingSettingsTests {
+  private let sample = KeyboardLightingSettings(
     mode: .breathing,
     brightness: 7,
     speed: .slow,
@@ -19,7 +19,7 @@ struct LightingSettingsTests {
 
   @Test("decoding a block restores the value")
   func roundTrip() {
-    #expect(LightingSettings(block: sample.block) == sample)
+    #expect(KeyboardLightingSettings(block: sample.block) == sample)
   }
 
   @Test("brightness is clamped in both directions")
@@ -29,12 +29,12 @@ struct LightingSettingsTests {
     #expect(settings.block[1] == 9)
     settings.brightness = -1
     #expect(settings.block[1] == 0)
-    #expect(LightingSettings(block: [0x06, 0xFF, 0x01, 0x00, 0x00, 0, 0, 0])?.brightness == 9)
+    #expect(KeyboardLightingSettings(block: [0x06, 0xFF, 0x01, 0x00, 0x00, 0, 0, 0])?.brightness == 9)
   }
 
   @Test("unknown mode or short block does not decode")
   func rejects() {
-    #expect(LightingSettings(block: [0x00, 0, 1, 0, 0, 0, 0, 0]) == nil)
-    #expect(LightingSettings(block: [0x06, 0, 1]) == nil)
+    #expect(KeyboardLightingSettings(block: [0x00, 0, 1, 0, 0, 0, 0, 0]) == nil)
+    #expect(KeyboardLightingSettings(block: [0x06, 0, 1]) == nil)
   }
 }

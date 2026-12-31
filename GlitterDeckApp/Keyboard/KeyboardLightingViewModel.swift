@@ -3,15 +3,15 @@ import Observation
 
 @MainActor
 @Observable
-final class LightingViewModel {
+final class KeyboardLightingViewModel {
   private(set) var status: LightingStatus = .disconnected
   /// The profile being edited: the one active on the keyboard when it was last read.
   private(set) var profile: KeyboardProfile = .first
 
   /// Edits are written to the keyboard as they happen.
-  var settings = LightingSettings(
+  var settings = KeyboardLightingSettings(
     mode: .fixed,
-    brightness: LightingSettings.brightnessRange.upperBound,
+    brightness: KeyboardLightingSettings.brightnessRange.upperBound,
     speed: .fast,
     direction: .right,
     rainbow: false,

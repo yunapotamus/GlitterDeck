@@ -4,7 +4,7 @@ import SwiftUI
 struct GlitterDeckApp: App {
   private enum Device { case keyboard, mouse }
 
-  @State private var keyboard = LightingViewModel()
+  @State private var keyboard = KeyboardLightingViewModel()
   @State private var mouse = MouseLightingViewModel()
   @State private var selection: Device = .keyboard
 
@@ -21,7 +21,7 @@ struct GlitterDeckApp: App {
 
         LightingFormLayout {
           switch selection {
-          case .keyboard: LightingView(viewModel: keyboard)
+          case .keyboard: KeyboardLightingView(viewModel: keyboard)
           case .mouse: MouseLightingView(viewModel: mouse)
           }
         }

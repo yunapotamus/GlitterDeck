@@ -2,24 +2,24 @@
 ///
 /// On the keyboard this is eight consecutive bytes at the start of the profile's lighting block:
 /// mode, brightness, speed, direction, rainbow flag, red, green, blue.
-public struct LightingSettings: Equatable, Sendable {
+public struct KeyboardLightingSettings: Equatable, Sendable {
   public static let brightnessRange = 0 ... 9
   public static let encodedLength = 8
 
-  public var mode: LightingMode
+  public var mode: KeyboardLightingMode
   /// Clamped to `brightnessRange` when encoded.
   public var brightness: Int
-  public var speed: LightingSpeed
-  public var direction: LightingDirection
+  public var speed: KeyboardLightingSpeed
+  public var direction: KeyboardLightingDirection
   /// When set, effects cycle through colors and `color` is ignored.
   public var rainbow: Bool
   public var color: LightingColor
 
   public init(
-    mode: LightingMode,
+    mode: KeyboardLightingMode,
     brightness: Int,
-    speed: LightingSpeed,
-    direction: LightingDirection,
+    speed: KeyboardLightingSpeed,
+    direction: KeyboardLightingDirection,
     rainbow: Bool,
     color: LightingColor
   ) {
@@ -36,11 +36,11 @@ public struct LightingSettings: Equatable, Sendable {
   /// Returns `nil` when the block is too short or names a mode this type does not know. Out-of-range
   /// brightness is clamped, and an unknown speed or direction byte decodes as `fastest` / `right`.
   public init?(block: [UInt8]) {
-    guard block.count >= Self.encodedLength, let mode = LightingMode(rawValue: block[0]) else { return nil }
+    guard block.count >= Self.encodedLength, let mode = KeyboardLightingMode(rawValue: block[0]) else { return nil }
     self.mode = mode
     brightness = min(Int(block[1]), Self.brightnessRange.upperBound)
-    speed = LightingSpeed(rawValue: block[2]) ?? .fastest
-    direction = LightingDirection(rawValue: block[3]) ?? .right
+    speed = KeyboardLightingSpeed(rawValue: block[2]) ?? .fastest
+    direction = KeyboardLightingDirection(rawValue: block[3]) ?? .right
     rainbow = block[4] != 0
     color = LightingColor(red: block[5], green: block[6], blue: block[7])
   }

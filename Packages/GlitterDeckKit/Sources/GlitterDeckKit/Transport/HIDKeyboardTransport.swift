@@ -63,7 +63,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
     IOHIDManagerRegisterInputReportCallback(
       manager,
       { context, _, _, _, reportID, report, length in
-        guard let context, reportID == UInt32(ConfigPacket.reportID) else { return }
+        guard let context, reportID == UInt32(KeyboardConfigPacket.reportID) else { return }
         let bytes = Array(UnsafeBufferPointer(start: report, count: length))
         MainActor.assumeIsolated {
           Unmanaged<HIDKeyboardTransport>.fromOpaque(context).takeUnretainedValue().replyReceived(bytes)
@@ -90,7 +90,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
     isConnected = false
   }
 
-  public func exchange(_ packet: ConfigPacket) async throws -> [UInt8] {
+  public func exchange(_ packet: KeyboardConfigPacket) async throws -> [UInt8] {
     guard let device else { throw KeyboardError.notConnected }
     guard openResult != Self.notPermitted else { throw KeyboardError.notPermitted }
     guard pendingReply == nil else { throw KeyboardError.busy }
@@ -99,7 +99,7 @@ public final class HIDKeyboardTransport: KeyboardTransport {
       IOHIDDeviceSetReport(
         device,
         kIOHIDReportTypeOutput,
-        CFIndex(ConfigPacket.reportID),
+        CFIndex(KeyboardConfigPacket.reportID),
         buffer.baseAddress!,
         buffer.count
       )

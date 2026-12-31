@@ -1,5 +1,5 @@
 /// Command byte of a configuration packet.
-public enum ConfigCommand: UInt8, Sendable {
+public enum KeyboardConfigCommand: UInt8, Sendable {
   /// Opens a write transaction.
   case begin = 0x01
   /// Closes a write transaction; the keyboard applies and stores the changes.

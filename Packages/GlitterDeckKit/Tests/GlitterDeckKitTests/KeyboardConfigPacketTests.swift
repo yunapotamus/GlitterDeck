@@ -3,15 +3,15 @@ import Testing
 
 /// Expected bytes are packets captured from the vendor software, as documented by the
 /// open-source rgb_keyboard project for this keyboard family.
-@Suite("ConfigPacket")
-struct ConfigPacketTests {
-  private func prefix(_ packet: ConfigPacket, _ count: Int = 11) -> [UInt8] {
+@Suite("KeyboardConfigPacket")
+struct KeyboardConfigPacketTests {
+  private func prefix(_ packet: KeyboardConfigPacket, _ count: Int = 11) -> [UInt8] {
     Array(packet.bytes.prefix(count))
   }
 
   @Test("every packet is 64 bytes and zero-padded")
   func size() {
-    let packet = ConfigPacket.write(.writeLighting, offset: 0, payload: [0x06])
+    let packet = KeyboardConfigPacket.write(.writeLighting, offset: 0, payload: [0x06])
     #expect(packet.bytes.count == 64)
     #expect(packet.bytes[9...].allSatisfy { $0 == 0 })
   }
@@ -24,13 +24,17 @@ struct ConfigPacketTests {
 
   @Test("single-byte lighting write")
   func modeWrite() {
-    let packet = ConfigPacket.write(.writeLighting, offset: 0, payload: [LightingMode.fixed.rawValue])
+    let packet = KeyboardConfigPacket.write(.writeLighting, offset: 0, payload: [KeyboardLightingMode.fixed.rawValue])
     #expect(prefix(packet) == [0x04, 0x0D, 0x00, 0x06, 0x01, 0x00, 0x00, 0x00, 0x06, 0, 0])
   }
 
   @Test("checksum carries into the high byte")
   func checksumCarry() {
-    let packet = ConfigPacket.write(.writeLighting, offset: 3, payload: [LightingDirection.left.rawValue])
+    let packet = KeyboardConfigPacket.write(
+      .writeLighting,
+      offset: 3,
+      payload: [KeyboardLightingDirection.left.rawValue]
+    )
     #expect(prefix(packet) == [0x04, 0x09, 0x01, 0x06, 0x01, 0x03, 0x00, 0x00, 0xFF, 0, 0])
   }
 

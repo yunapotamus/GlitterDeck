@@ -8,7 +8,7 @@
 /// - bytes 5–6: little-endian offset into the addressed configuration area
 /// - byte 7: zero
 /// - bytes 8–63: payload
-public struct ConfigPacket: Equatable, Sendable {
+public struct KeyboardConfigPacket: Equatable, Sendable {
   public static let size = 64
   public static let reportID: UInt8 = 0x04
   public static let payloadStart = 8
@@ -16,21 +16,21 @@ public struct ConfigPacket: Equatable, Sendable {
 
   public let bytes: [UInt8]
 
-  public static let begin = ConfigPacket(command: .begin, length: 0, offset: 0, payload: [])
-  public static let end = ConfigPacket(command: .end, length: 0, offset: 0, payload: [])
+  public static let begin = KeyboardConfigPacket(command: .begin, length: 0, offset: 0, payload: [])
+  public static let end = KeyboardConfigPacket(command: .end, length: 0, offset: 0, payload: [])
 
   /// A request for `count` bytes starting at `offset`.
-  public static func read(_ command: ConfigCommand, offset: UInt16, count: UInt8) -> ConfigPacket {
-    ConfigPacket(command: command, length: count, offset: offset, payload: [])
+  public static func read(_ command: KeyboardConfigCommand, offset: UInt16, count: UInt8) -> KeyboardConfigPacket {
+    KeyboardConfigPacket(command: command, length: count, offset: offset, payload: [])
   }
 
   /// A write of `payload` starting at `offset`.
-  public static func write(_ command: ConfigCommand, offset: UInt16, payload: [UInt8]) -> ConfigPacket {
+  public static func write(_ command: KeyboardConfigCommand, offset: UInt16, payload: [UInt8]) -> KeyboardConfigPacket {
     precondition(payload.count <= maxPayloadLength, "payload does not fit in one packet")
-    return ConfigPacket(command: command, length: UInt8(payload.count), offset: offset, payload: payload)
+    return KeyboardConfigPacket(command: command, length: UInt8(payload.count), offset: offset, payload: payload)
   }
 
-  private init(command: ConfigCommand, length: UInt8, offset: UInt16, payload: [UInt8]) {
+  private init(command: KeyboardConfigCommand, length: UInt8, offset: UInt16, payload: [UInt8]) {
     var bytes = [UInt8](repeating: 0, count: Self.size)
     bytes[0] = Self.reportID
     bytes[3] = command.rawValue

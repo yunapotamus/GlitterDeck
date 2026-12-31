@@ -4,7 +4,7 @@ import Testing
 @MainActor
 @Suite("KeyboardController")
 struct KeyboardControllerTests {
-  private let settings = LightingSettings(
+  private let settings = KeyboardLightingSettings(
     mode: .fixed,
     brightness: 5,
     speed: .slowest,
@@ -15,7 +15,7 @@ struct KeyboardControllerTests {
 
   @Test("a lighting write is one transaction with a packet per field")
   func writeSequence() async throws {
-    let transport = FakeTransport()
+    let transport = FakeKeyboardTransport()
     try await KeyboardController(transport: transport).writeLighting(settings, profile: .second)
 
     let base = KeyboardProfile.second.lightingOffset
@@ -33,7 +33,7 @@ struct KeyboardControllerTests {
 
   @Test("a failed write still closes the transaction")
   func writeFailureEnds() async {
-    let transport = FakeTransport()
+    let transport = FakeKeyboardTransport()
     transport.failingExchange = 2
     await #expect(throws: KeyboardError.timeout) {
       try await KeyboardController(transport: transport).writeLighting(settings, profile: .first)
@@ -43,8 +43,8 @@ struct KeyboardControllerTests {
 
   @Test("reads lighting from the reply payload")
   func readLighting() async throws {
-    let transport = FakeTransport()
-    transport.replies = [FakeTransport.reply(payload: settings.block)]
+    let transport = FakeKeyboardTransport()
+    transport.replies = [FakeKeyboardTransport.reply(payload: settings.block)]
     let read = try await KeyboardController(transport: transport).readLighting(profile: .third)
     #expect(read == settings)
     #expect(transport.sent == [.read(.readLighting, offset: 0x54, count: 8)])
@@ -52,8 +52,8 @@ struct KeyboardControllerTests {
 
   @Test("reads the active profile from payload byte 10")
   func readActiveProfile() async throws {
-    let transport = FakeTransport()
-    transport.replies = [FakeTransport.reply(payload: [
+    let transport = FakeKeyboardTransport()
+    transport.replies = [FakeKeyboardTransport.reply(payload: [
       0x55,
       0xAA,
       0xFF,
@@ -71,8 +71,8 @@ struct KeyboardControllerTests {
 
   @Test("an out-of-range profile number is an unexpected reply")
   func badProfile() async {
-    let transport = FakeTransport()
-    transport.replies = [FakeTransport.reply(payload: [UInt8](repeating: 9, count: 16))]
+    let transport = FakeKeyboardTransport()
+    transport.replies = [FakeKeyboardTransport.reply(payload: [UInt8](repeating: 9, count: 16))]
     await #expect(throws: KeyboardError.unexpectedReply) {
       try await KeyboardController(transport: transport).readActiveProfile()
     }

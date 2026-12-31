@@ -1,7 +1,7 @@
 import GlitterDeckKit
 import SwiftUI
 
-extension LightingMode {
+extension KeyboardLightingMode {
   var title: LocalizedStringKey {
     switch self {
     case .horizontalWave: "Horizontal Wave"

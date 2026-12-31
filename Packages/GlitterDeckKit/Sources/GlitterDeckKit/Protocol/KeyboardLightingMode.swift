@@ -1,5 +1,5 @@
 /// A built-in lighting effect. Raw values are the keyboard's mode numbers.
-public enum LightingMode: UInt8, CaseIterable, Sendable {
+public enum KeyboardLightingMode: UInt8, CaseIterable, Sendable {
   case horizontalWave = 0x01
   case pulse = 0x02
   case hurricane = 0x03

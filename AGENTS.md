@@ -31,7 +31,7 @@ protocol references, and the procedure for adding a device.
   except for small related types.
 - Give each feature its own folder under `GlitterDeckApp/` with its view model at the feature root.
 - Use Swift Testing with `@Suite`, descriptive `@Test` names, `#expect`, `#require`, and `Issue.record`.
-  Use `FakeTransport` for keyboards and `FakeMouseTransport` for mice. Keep all tests independent
+  Use `FakeKeyboardTransport` for keyboards and `FakeMouseTransport` for mice. Keep all tests independent
   of real hardware.
 - Use American English in identifiers, comments, test names, and commit messages. Preserve
   spelling in quoted API names.

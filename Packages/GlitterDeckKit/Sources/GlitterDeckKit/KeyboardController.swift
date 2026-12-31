@@ -2,7 +2,7 @@
 @MainActor
 public final class KeyboardController {
   /// Index within a profile-state reply of the active profile number (payload byte 10).
-  private static let activeProfileIndex = ConfigPacket.payloadStart + 10
+  private static let activeProfileIndex = KeyboardConfigPacket.payloadStart + 10
   private static let profileStateLength: UInt8 = 0x2C
 
   private let transport: any KeyboardTransport
@@ -21,18 +21,19 @@ public final class KeyboardController {
     return profile
   }
 
-  public func readLighting(profile: KeyboardProfile) async throws -> LightingSettings {
+  public func readLighting(profile: KeyboardProfile) async throws -> KeyboardLightingSettings {
     let reply = try await transport.exchange(
-      .read(.readLighting, offset: profile.lightingOffset, count: UInt8(LightingSettings.encodedLength))
+      .read(.readLighting, offset: profile.lightingOffset, count: UInt8(KeyboardLightingSettings.encodedLength))
     )
-    guard let settings = LightingSettings(block: Array(reply.dropFirst(ConfigPacket.payloadStart))) else {
+    guard let settings = KeyboardLightingSettings(block: Array(reply.dropFirst(KeyboardConfigPacket.payloadStart)))
+    else {
       throw KeyboardError.unexpectedReply
     }
     return settings
   }
 
   /// Stores `settings` in `profile`. The keyboard shows them immediately if `profile` is active.
-  public func writeLighting(_ settings: LightingSettings, profile: KeyboardProfile) async throws {
+  public func writeLighting(_ settings: KeyboardLightingSettings, profile: KeyboardProfile) async throws {
     _ = try await transport.exchange(.begin)
     do {
       for write in settings.fieldWrites {

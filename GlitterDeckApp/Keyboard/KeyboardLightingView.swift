@@ -1,8 +1,8 @@
 import GlitterDeckKit
 import SwiftUI
 
-struct LightingView: View {
-  @Bindable var viewModel: LightingViewModel
+struct KeyboardLightingView: View {
+  @Bindable var viewModel: KeyboardLightingViewModel
 
   var body: some View {
     let status = viewModel.status
@@ -20,28 +20,28 @@ struct LightingView: View {
       Group {
         Section("Effect") {
           Picker("Mode", selection: $viewModel.settings.mode) {
-            ForEach(LightingMode.allCases, id: \.self) { mode in
+            ForEach(KeyboardLightingMode.allCases, id: \.self) { mode in
               Text(mode.title).tag(mode)
             }
           }
           Slider(
             value: brightness,
-            in: Double(LightingSettings.brightnessRange.lowerBound) ...
-              Double(LightingSettings.brightnessRange.upperBound),
+            in: Double(KeyboardLightingSettings.brightnessRange.lowerBound) ...
+              Double(KeyboardLightingSettings.brightnessRange.upperBound),
             step: 1
           ) {
             Text("Brightness")
           }
           Picker("Speed", selection: $viewModel.settings.speed) {
-            Text("Slowest").tag(LightingSpeed.slowest)
-            Text("Slow").tag(LightingSpeed.slow)
-            Text("Fast").tag(LightingSpeed.fast)
-            Text("Fastest").tag(LightingSpeed.fastest)
+            Text("Slowest").tag(KeyboardLightingSpeed.slowest)
+            Text("Slow").tag(KeyboardLightingSpeed.slow)
+            Text("Fast").tag(KeyboardLightingSpeed.fast)
+            Text("Fastest").tag(KeyboardLightingSpeed.fastest)
           }
           .pickerStyle(.segmented)
           Picker("Direction", selection: $viewModel.settings.direction) {
-            Text("Left / Up").tag(LightingDirection.left)
-            Text("Right / Down").tag(LightingDirection.right)
+            Text("Left / Up").tag(KeyboardLightingDirection.left)
+            Text("Right / Down").tag(KeyboardLightingDirection.right)
           }
           .pickerStyle(.segmented)
         }
