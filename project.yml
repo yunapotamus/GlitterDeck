@@ -1,4 +1,4 @@
-name: Glorious
+name: GlitterDeck
 options:
   bundleIdPrefix: com.yunapotamus
   deploymentTarget:
@@ -10,32 +10,32 @@ configFiles:
   Release: Config/Base.xcconfig
 
 packages:
-  GloriousKit:
-    path: Packages/GloriousKit
+  GlitterDeckKit:
+    path: Packages/GlitterDeckKit
 
 targets:
-  Glorious:
+  GlitterDeck:
     type: application
     platform: macOS
     sources:
-      - GloriousApp
+      - GlitterDeckApp
       - path: LICENSE
         buildPhase: resources
     dependencies:
-      - package: GloriousKit
+      - package: GlitterDeckKit
     info:
-      path: GloriousApp/Info.plist
+      path: GlitterDeckApp/Info.plist
       properties:
-        CFBundleDisplayName: Glorious
+        CFBundleDisplayName: GlitterDeck
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yunapotamus.Glorious
+        PRODUCT_BUNDLE_IDENTIFIER: com.yunapotamus.GlitterDeck
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "1.1.0"
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
         ENABLE_HARDENED_RUNTIME: YES

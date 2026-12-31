@@ -1,5 +1,5 @@
 import AppKit
-import GloriousKit
+import GlitterDeckKit
 import SwiftUI
 
 extension Color {

@@ -1,4 +1,4 @@
-@testable import GloriousKit
+@testable import GlitterDeckKit
 import Synchronization
 import Testing
 

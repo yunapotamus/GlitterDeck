@@ -1,5 +1,5 @@
 import AppKit
-import GloriousKit
+import GlitterDeckKit
 import SwiftUI
 
 enum LightingStatus: Equatable {
@@ -26,7 +26,7 @@ struct StatusView: View {
       VStack(alignment: .leading, spacing: 8) {
         Label("Input Monitoring access is required", systemImage: "lock")
         Text(
-          "The lighting controls share a USB interface with keyboard input. Glorious never reads keystrokes. After granting access, macOS may ask you to quit and reopen the app."
+          "The lighting controls share a USB interface with keyboard input. GlitterDeck never reads keystrokes. After granting access, macOS may ask you to quit and reopen the app."
         )
         .font(.callout)
         .foregroundStyle(.secondary)

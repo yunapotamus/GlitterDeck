@@ -1,4 +1,4 @@
-import GloriousKit
+import GlitterDeckKit
 import Observation
 
 @MainActor

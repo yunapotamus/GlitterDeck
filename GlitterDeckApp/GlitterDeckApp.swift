@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct GloriousApp: App {
+struct GlitterDeckApp: App {
   private enum Device { case keyboard, mouse }
 
   @State private var keyboard = LightingViewModel()
@@ -9,7 +9,7 @@ struct GloriousApp: App {
   @State private var selection: Device = .keyboard
 
   var body: some Scene {
-    Window("Glorious", id: "main") {
+    Window("GlitterDeck", id: "main") {
       VStack(spacing: 0) {
         Picker("Device", selection: $selection) {
           Label("Keyboard", systemImage: "keyboard").tag(Device.keyboard)

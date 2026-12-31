@@ -2,7 +2,7 @@ version: "3"
 
 tasks:
   generate:
-    desc: Generate Glorious.xcodeproj from project.yml
+    desc: Generate GlitterDeck.xcodeproj from project.yml
     cmds:
       - xcodegen generate
 
@@ -10,26 +10,26 @@ tasks:
     desc: Build the app (Debug) into build/
     deps: [generate]
     cmds:
-      - xcodebuild -project Glorious.xcodeproj -scheme Glorious -configuration Debug -derivedDataPath build build
+      - xcodebuild -project GlitterDeck.xcodeproj -scheme GlitterDeck -configuration Debug -derivedDataPath build build
 
   run:
     desc: Build and launch the app
     deps: [build]
     cmds:
-      - open build/Build/Products/Debug/Glorious.app
+      - open build/Build/Products/Debug/GlitterDeck.app
 
   release:
     desc: Test and package a universal, ad-hoc signed DMG in build/release/
     env:
-      RELEASE_VERSION: '{{.VERSION | default "1.0.0"}}'
+      RELEASE_VERSION: '{{.VERSION | default "1.1.0"}}'
     preconditions:
       - sh: '[[ "$RELEASE_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]'
-        msg: Use a numeric release version such as VERSION=1.0.0
+        msg: Use a numeric release version such as VERSION=1.1.0
     cmds:
       - task: test
       - task: generate
       - |
-        xcodebuild -quiet -project Glorious.xcodeproj -scheme Glorious \
+        xcodebuild -quiet -project GlitterDeck.xcodeproj -scheme GlitterDeck \
           -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build \
           'ARCHS=arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
           MARKETING_VERSION="$RELEASE_VERSION" CURRENT_PROJECT_VERSION="$RELEASE_VERSION" build
@@ -38,25 +38,25 @@ tasks:
         mkdir -p build/release
         work=$(mktemp -d build/release/.package.XXXXXX)
         trap 'rm -rf "$work"' EXIT
-        app="$work/image/Glorious.app"
-        dmg="Glorious-$RELEASE_VERSION.dmg"
+        app="$work/image/GlitterDeck.app"
+        dmg="GlitterDeck-$RELEASE_VERSION.dmg"
         mkdir "$work/image"
-        ditto build/Build/Products/Release/Glorious.app "$app"
+        ditto build/Build/Products/Release/GlitterDeck.app "$app"
         ln -s /Applications "$work/image/Applications"
 
         # Sign the staged app explicitly, independent of local Xcode signing settings.
         codesign --force --sign - --options runtime --timestamp=none "$app"
         codesign --verify --strict --all-architectures --verbose=2 "$app"
         for arch in arm64 x86_64; do
-          lipo -verify_arch "$arch" "$app/Contents/MacOS/Glorious"
+          lipo -verify_arch "$arch" "$app/Contents/MacOS/GlitterDeck"
         done
         cmp LICENSE "$app/Contents/Resources/LICENSE"
         test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$RELEASE_VERSION"
 
         if diskutil image create from --help >/dev/null 2>&1; then
-          diskutil image create from --volumeName Glorious --format UDZO "$work/image" "$work/$dmg"
+          diskutil image create from --volumeName GlitterDeck --format UDZO "$work/image" "$work/$dmg"
         else
-          hdiutil create -volname Glorious -srcfolder "$work/image" -format UDZO "$work/$dmg"
+          hdiutil create -volname GlitterDeck -srcfolder "$work/image" -format UDZO "$work/$dmg"
         fi
         hdiutil verify "$work/$dmg"
         (cd "$work" && shasum -a 256 "$dmg" > "$dmg.sha256")
@@ -64,8 +64,8 @@ tasks:
         echo "Created build/release/$dmg and $dmg.sha256"
 
   test:
-    desc: Run the GloriousKit package tests (never touches the keyboard)
-    dir: Packages/GloriousKit
+    desc: Run the GlitterDeckKit package tests (never touches the keyboard)
+    dir: Packages/GlitterDeckKit
     cmds:
       - swift test {{.CLI_ARGS}}
 

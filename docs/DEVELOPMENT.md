@@ -1,4 +1,4 @@
-# Developing Glorious
+# Developing GlitterDeck
 
 For installation and a quick build from source, see the [README](../README.md).
 For the project's Swift conventions, see [AGENTS.md](../AGENTS.md).
@@ -9,11 +9,11 @@ The build uses XcodeGen and [Task](https://taskfile.dev). Install SwiftFormat an
 with `brew install swiftformat lefthook` for formatting and Git hooks. Run `task --list` for all tasks.
 
 ```bash
-task generate        # Regenerate Glorious.xcodeproj from project.yml (the project is gitignored)
+task generate        # Regenerate GlitterDeck.xcodeproj from project.yml (the project is gitignored)
 task build           # Generate + xcodebuild into build/
-task run             # Build, then open build/Build/Products/Debug/Glorious.app
-task release VERSION=1.0.0  # Test and package a local DMG for Apple silicon and Intel
-task test            # GloriousKit package tests (swift test) run without hardware
+task run             # Build, then open build/Build/Products/Debug/GlitterDeck.app
+task release VERSION=1.1.0  # Test and package a local DMG for Apple silicon and Intel
+task test            # GlitterDeckKit package tests (swift test) run without hardware
 task test -- --filter ConfigPacketTests            # One suite
 task test -- --filter "KeyboardControllerTests/writeSequence"   # One test
 task format          # SwiftFormat everything
@@ -22,25 +22,25 @@ task hooks-install   # Install the pre-commit SwiftFormat hook
 ```
 
 Edit `project.yml` to change project settings. Run `task generate` after adding, renaming, or deleting
-a file under `GloriousApp/` to refresh the generated Xcode project.
+a file under `GlitterDeckApp/` to refresh the generated Xcode project.
 
 ## Packaging a release
 
-`task release` defaults to version `1.0.0`. Pass `VERSION=1.2.3` to set the app and disk image
+`task release` defaults to version `1.1.0`. Pass `VERSION=1.2.3` to set the app and disk image
 version. The task runs the tests, builds the Release configuration, and signs the staged app
 ad hoc, even if you use a development certificate for local builds. The DMG includes the app
 with its license and a shortcut to Applications.
 
-The files for a GitHub release are `build/release/Glorious-1.0.0.dmg` and the matching
+The files for a GitHub release are `build/release/GlitterDeck-1.1.0.dmg` and the matching
 `.dmg.sha256` checksum. Packaging stays local. To verify a download, put both files in the
-same directory and run `shasum -a 256 -c Glorious-1.0.0.dmg.sha256` there.
+same directory and run `shasum -a 256 -c GlitterDeck-1.1.0.dmg.sha256` there.
 
 Ad-hoc builds are unnotarized. macOS may block the first launch of a downloaded copy and
 may require a new Input Monitoring grant after an update.
 
 ## Architecture
 
-- `Packages/GloriousKit` — device protocols and transports. No UI.
+- `Packages/GlitterDeckKit` — device protocols and transports. No UI.
   - `Protocol/` contains value types. `ConfigPacket` builds the 64-byte keyboard reports.
     `LightingSettings` encodes and decodes the eight-byte lighting block.
   - In `Transport/`, `KeyboardTransport` defines one method, `exchange(packet) -> reply`.
@@ -48,7 +48,7 @@ may require a new Input Monitoring grant after an update.
   - `KeyboardController` — turns intent (read active profile, read/write lighting) into packet sequences.
   - `HIDMouseMonitor` watches for the mouse. Each attachment gets a `MouseController` actor that
     serializes feature transfers through `MouseTransport`. Tests use `FakeMouseTransport`.
-- `GloriousApp` — the SwiftUI app. `LightingViewModel` owns the transport and controller, loads the active
+- `GlitterDeckApp` — the SwiftUI app. `LightingViewModel` owns the transport and controller, loads the active
   profile's settings on connect, and writes every edit back, collapsing edits made while a write is in
   flight into a single follow-up write. The Mouse panel opens automatically when the mouse is present
   at launch. `MouseLightingViewModel` creates a `MouseLightingEditor` for each connection. The controls
@@ -130,8 +130,8 @@ A wired device and its wireless receiver can expose different interfaces.
 
 1. **Identify the configuration interface.** Use `hidutil list` to find the vendor and product IDs.
    Inspect the HID usage pairs, report types, IDs, and sizes. Compare them with
-   [HIDKeyboardTransport](../Packages/GloriousKit/Sources/GloriousKit/Transport/HIDKeyboardTransport.swift)
-   or [HIDMouseMonitor](../Packages/GloriousKit/Sources/GloriousKit/Transport/HIDMouseMonitor.swift).
+   [HIDKeyboardTransport](../Packages/GlitterDeckKit/Sources/GlitterDeckKit/Transport/HIDKeyboardTransport.swift)
+   or [HIDMouseMonitor](../Packages/GlitterDeckKit/Sources/GlitterDeckKit/Transport/HIDMouseMonitor.swift).
 2. **Verify reads first.** Check a documented profile query and compare the results with known
    device settings. Confirm offsets, color order, supported effects, and brightness and speed ranges.
    Matching USB report sizes alone do not establish that writes are compatible.

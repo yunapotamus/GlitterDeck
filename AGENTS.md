@@ -1,14 +1,14 @@
-# Working on Glorious
+# Working on GlitterDeck
 
-Glorious is a Swift 6 macOS app for USB lighting controls. Keep SwiftUI in `GloriousApp/` and device
-code in `Packages/GloriousKit/`. See the [development guide](docs/DEVELOPMENT.md) for commands,
+GlitterDeck is a Swift 6 macOS app for USB lighting controls. Keep SwiftUI in `GlitterDeckApp/` and device
+code in `Packages/GlitterDeckKit/`. See the [development guide](docs/DEVELOPMENT.md) for commands,
 protocol references, and the procedure for adding a device.
 
 ## Workflow
 
 - Edit `project.yml` for project changes. Run `task generate` after adding, renaming, or deleting
-  files under `GloriousApp/`. XcodeGen generates the ignored `.xcodeproj` and the tracked
-  `GloriousApp/Info.plist`.
+  files under `GlitterDeckApp/`. XcodeGen generates the ignored `.xcodeproj` and the tracked
+  `GlitterDeckApp/Info.plist`.
 - Run `task format-check` and `task test` for Swift changes. Run `task build` for app changes.
 - Preserve unrelated device settings. Verify the exact model, report layout, and active profile
   before enabling writes for new hardware.
@@ -29,7 +29,7 @@ protocol references, and the procedure for adding a device.
 - Name views with a `View` suffix. Containers and screen-level views may use `Panel` or `Screen`.
   End view model names with `ViewModel`. Match filenames to types and keep one type per file
   except for small related types.
-- Give each feature its own folder under `GloriousApp/` with its view model at the feature root.
+- Give each feature its own folder under `GlitterDeckApp/` with its view model at the feature root.
 - Use Swift Testing with `@Suite`, descriptive `@Test` names, `#expect`, `#require`, and `Issue.record`.
   Use `FakeTransport` for keyboards and `FakeMouseTransport` for mice. Keep all tests independent
   of real hardware.
